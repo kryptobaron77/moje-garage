@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#111111">
+    <title>Moje Garáž</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        /* PRÉMIOVÝ DESIGN S IDENTITOU */
+        :root {
+            --bg-body: #f4f5f7; --bg-sidebar: #ffffff; --bg-card: #ffffff;
+            --text-main: #1a1a1a; --text-muted: #6b7280;
+            --accent: #2563eb; --accent-hover: #1d4ed8;
+            --success: #10b981; --danger: #ef4444; --warning: #f59e0b;
+            --border: #e5e7eb;
+            --shadow-sm: 0 1px 2px rgba(0,0,0,0.05);
+            --shadow-lg: 0 10px 25px -5px rgba(0,0,0,0.1);
+            --radius: 20px;
+            --font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+
+        body.dark-mode {
+            --bg-body: #0f1115; --bg-sidebar: #16181d; --bg-card: #1f222a;
+            --text-main: #f8fafc; --text-muted: #94a3b8;
+            --accent: #3b82f6; --border: #334155;
+            --shadow-lg: 0 10px 25px -5px rgba(0,0,0,0.5);
+        }
+
+        body { font-family: var(--font-family); margin: 0; padding: 0; background-color: var(--bg-body); color: var(--text-main); display: flex; transition: 0.3s ease; -webkit-font-smoothing: antialiased; }
+        
+        /* BOČNÍ MENU */
+        .menu { width: 260px; background: var(--bg-sidebar); border-right: 1px solid var(--border); height: 100vh; padding: 30px 15px; position: fixed; display: flex; flex-direction: column; z-index: 1000; box-sizing: border-box; transition: 0.3s ease; overflow-y: auto; }
+        .logo-kontejner { display: flex; align-items: center; margin: 0 0 30px 10px; gap: 10px; }
+        .logo-ikona { font-size: 28px; background: linear-gradient(135deg, var(--accent), #8b5cf6); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .menu h2 { margin: 0; color: var(--text-main); font-size: 22px; font-weight: 800; letter-spacing: -0.03em; }
+        .auto-vyber { margin: 0 5px 25px 5px; padding: 12px 15px; border-radius: 12px; background: var(--bg-body); color: var(--text-main); border: 1px solid var(--border); font-weight: 700; font-size: 15px; cursor: pointer; outline: none; transition: 0.2s; }
+        .menu-polozka { padding: 12px 15px; margin-bottom: 3px; cursor: pointer; border-radius: 12px; font-size: 14px; font-weight: 600; color: var(--text-muted); transition: all 0.2s ease; display: flex; align-items: center; gap: 12px; }
+        .menu-polozka:hover { background-color: var(--bg-body); color: var(--text-main); transform: translateX(5px); }
+        .menu-polozka.aktivni { background-color: var(--accent); color: #ffffff; box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3); }
+        .menu-spacer { flex: 1 1 auto; }
+        
+        /* HLAVNÍ OBSAH A HERO BANNER */
+        .obsah { margin-left: 260px; width: 100%; box-sizing: border-box; display: flex; flex-direction: column; min-height: 100vh; }
+        .sekce { display: none; animation: fadeIn 0.4s ease; flex: 1; padding: 20px 40px 40px 40px; max-width: 1200px; margin: 0 auto; width: 100%; box-sizing: border-box;}
+        .sekce.aktivni { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* HERO SEKCE */
+        .hero-banner { position: relative; height: 280px; border-radius: 0 0 30px 30px; background-size: cover; background-position: center; background-color: #333; display: flex; align-items: flex-end; padding: 40px; box-sizing: border-box; box-shadow: var(--shadow-lg); transition: background-image 0.5s ease; }
+        .hero-overlay { position: absolute; top: 0; left: 0; right: 0; bottom: 0; border-radius: 0 0 30px 30px; background: linear-gradient(to top, rgba(0,0,0,0.9) 0%, rgba(0,0,0,0.3) 50%, rgba(0,0,0,0.1) 100%); }
+        .hero-obsah { position: relative; z-index: 2; color: white; text-shadow: 0 2px 4px rgba(0,0,0,0.5); width: 100%; max-width: 1120px; margin: 0 auto;}
+        .hero-spz { font-size: 42px; font-weight: 900; margin: 0; letter-spacing: -0.03em; line-height: 1.1; }
+        .hero-model { font-size: 18px; font-weight: 500; color: #cbd5e1; margin-top: 5px; display: flex; align-items: center; gap: 8px;}
+
+        /* KARTY A FORMULÁŘE */
+        .karta, .formular-zadani, .tabulka-kontejner { background: var(--bg-card); border-radius: var(--radius); box-shadow: var(--shadow-lg); border: 1px solid var(--border); margin-bottom: 30px; }
+        .formular-zadani { display: flex; flex-wrap: wrap; gap: 15px; padding: 25px; align-items: center; }
+        h3.sekce-nadpis { font-size: 24px; font-weight: 800; margin: 10px 0 20px 0; letter-spacing: -0.02em; display: flex; justify-content: space-between; align-items: center;}
+        
+        /* INPUTY A TLAČÍTKA */
+        input, select { padding: 14px 18px; border: 2px solid var(--border); border-radius: 12px; flex: 1; min-width: 150px; background: var(--bg-body); color: var(--text-main); font-size: 15px; font-weight: 500; outline: none; transition: 0.2s; }
+        input:focus, select:focus { border-color: var(--accent); background: var(--bg-card); }
+        button { padding: 14px 24px; background-color: var(--accent); color: white; border: none; border-radius: 12px; cursor: pointer; font-weight: 700; font-size: 15px; transition: 0.2s ease; display: inline-flex; align-items: center; justify-content: center; gap: 8px;}
+        button.akce-pridat { background: linear-gradient(135deg, var(--success), #059669); }
+        button.maly { padding: 10px 15px; font-size: 13px; flex: 0 1 auto; }
+        button:hover { transform: translateY(-2px); box-shadow: 0 8px 15px rgba(0,0,0,0.1); filter: brightness(1.1); }
+        button.akce-smazat { background: var(--danger); width: max-content; }
+        
+        /* TABULKY */
+        .tabulka-kontejner { overflow: hidden; }
+        .tabulka-hlavicka { padding: 20px 25px; border-bottom: 1px solid var(--border); background: rgba(0,0,0,0.01); font-weight: 700; font-size: 18px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;}
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 18px 25px; text-align: left; border-bottom: 1px solid var(--border); }
+        th { font-size: 12px; text-transform: uppercase; color: var(--text-muted); font-weight: 700; letter-spacing: 0.05em; }
+        td { font-size: 15px; font-weight: 500; }
+        tr:last-child td { border-bottom: none; }
+        tr:hover td { background-color: rgba(0,0,0,0.01); }
+        .skryte { display: none !important; }
+        .smazat-btn { background-color: transparent; color: var(--danger); border: 1px solid var(--danger); padding: 8px 16px; font-size: 13px; border-radius: 8px; }
+        .smazat-btn:hover { background-color: var(--danger); color: white; transform: none; box-shadow: none; }
+        
+        /* DASHBOARD KARTY */
+        .karty-kontejner { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; position: relative; z-index: 10; margin-bottom: 40px; margin-top: -80px; }
+        .karta-dash { background: var(--bg-card); padding: 25px; border-radius: var(--radius); box-shadow: var(--shadow-lg); display: flex; flex-direction: column; justify-content: center; border: 1px solid var(--border); position: relative; overflow: hidden; }
+        .karta-ikona { position: absolute; right: -15px; bottom: -15px; font-size: 80px; opacity: 0.05; z-index: 0; }
+        .karta-dash h3 { margin: 0 0 8px 0; font-size: 13px; color: var(--text-muted); text-transform: uppercase; font-weight: 700; letter-spacing: 0.05em; position: relative; z-index: 1;}
+        .karta-dash p { margin: 0; font-size: 30px; font-weight: 800; letter-spacing: -0.03em; color: var(--text-main); position: relative; z-index: 1;}
+        
+        .graf-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(350px, 1fr)); gap: 20px; }
+        .graf-obal { background: var(--bg-card); border-radius: var(--radius); padding: 30px; box-shadow: var(--shadow-lg); border: 1px solid var(--border); }
+        
+        .filtry-box { display: flex; gap: 10px; background: transparent; border: none; padding: 0; box-shadow: none; margin: 0; }
+        .filtry-box select { padding: 8px 12px; font-size: 13px; min-width: 120px; }
+
+        /* MOBILY */
+        @media (max-width: 900px) {
+            body { flex-direction: column; }
+            .menu { width: 100%; height: auto; position: static; flex-direction: row; flex-wrap: wrap; padding: 15px; border-right: none; border-bottom: 1px solid var(--border); align-items: center; justify-content: space-between; }
+            .logo-kontejner { margin: 0; }
+            .auto-vyber { width: 100%; margin: 15px 0 5px 0; }
+            .menu-polozka { flex: 1; justify-content: center; min-width: 30%; font-size: 13px; padding: 12px 10px; margin: 2px; }
+            .menu-polozka span { display: none; }
+            .menu-spacer { display: none; }
+            .obsah { margin-left: 0; }
+            .sekce { padding: 0 15px 30px 15px; }
+            .hero-banner { height: 220px; border-radius: 0; margin-bottom: 0; padding: 25px;} 
+            .karty-kontejner { margin-top: 20px; } 
+            table, thead, tbody, th, td, tr { display: block; }
+            th { display: none; }
+            td { position: relative; padding-left: 50%; text-align: right; border-bottom: 1px solid var(--border); padding: 15px; }
+            td::before { content: attr(data-label); position: absolute; left: 15px; width: 45%; text-align: left; font-weight: 700; color: var(--text-muted); font-size: 12px; text-transform: uppercase; }
+            tr { border-bottom: 4px solid var(--bg-body); }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="menu">
+        <div class="logo-kontejner"><div class="logo-ikona">🚘</div><h2>Garáž</h2></div>
+        <select class="auto-vyber" id="vyber-auta" onchange="zmenAktivniAuto()"></select>
+        <div class="menu-polozka aktivni" onclick="prepniSekci('dashboard', this)">📊 <span>Přehled</span></div>
+        <div class="menu-polozka" onclick="prepniSekci('naklady', this)">💳 <span>Náklady</span></div>
+        <div class="menu-polozka" onclick="prepniSekci('planovac', this)">🔧 <span>Servis</span></div>
+        <div class="menu-polozka" onclick="prepniSekci('pneumatiky', this)">🛞 <span>Pneumatiky</span></div>
+        <div class="menu-polozka" onclick="prepniSekci('kniha-jizd', this)">🛣️ <span>Jízdy</span></div>
+        <div class="menu-polozka" onclick="prepniSekci('nastaveni', this)">⚙️ <span>Nastavení</span></div>
+        <div class="menu-spacer"></div>
+        <div class="menu-polozka" onclick="prepniDarkMode()">🌙 <span>Tmavý vzhled</span></div>
+    </div>
+
+    <div class="obsah">
+        <div class="hero-banner" id="hero-banner">
+            <div class="hero-overlay"></div>
+            <div class="hero-obsah">
+                <h1 class="hero-spz" id="hero-spz">...</h1>
+                <div class="hero-model" id="hero-model">Značka a model</div>
+            </div>
+        </div>
+
+        <div id="dashboard" class="sekce aktivni">
+            <div class="karty-kontejner">
+                <div class="karta-dash"><div class="karta-ikona">💰</div><h3>Celkové výdaje</h3><p id="dash-naklady">0 Kč</p></div>
+                <div class="karta-dash"><div class="karta-ikona">📉</div><h3>Cena za km</h3><p id="dash-kckm">0 Kč</p></div>
+                <div class="karta-dash"><div class="karta-ikona">⛽</div><h3>Ø Spotřeba</h3><p id="dash-spotreba">0 l</p></div>
+                <div class="karta-dash upozorneni" id="box-servis"><div class="karta-ikona">⚠️</div><h3>Status vozu</h3><p id="dash-servis">Vše OK</p></div>
+            </div>
+            
+            <div class="graf-grid">
+                <div class="graf-obal">
+                    <h3 style="margin-top: 0; font-size: 16px; color: var(--text-muted);">Rozložení nákladů</h3>
+                    <canvas id="grafNakladu"></canvas>
+                </div>
+                <div class="graf-obal">
+                    <h3 style="margin-top: 0; font-size: 16px; color: var(--text-muted);">Vývoj ceny paliva (Kč/l)</h3>
+                    <canvas id="grafPaliva"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div id="naklady" class="sekce">
+            <h3 class="sekce-nadpis">Záznam transakce</h3>
+            <div class="formular-zadani">
+                <input type="date" id="datum-vydaje" required>
+                <select id="kategorie-vydaje" onchange="upravFormularNakladu()">
+                    <option value="Palivo">Palivo</option><option value="Servis">Servis</option>
+                    <option value="Pojistka">Pojištění</option><option value="Ostatní">Ostatní</option>
+                </select>
+                <select id="nazev-vydaje-vyber"></select>
+                <input type="text" id="nazev-vydaje-text" class="skryte" placeholder="Popis transakce">
+                <input type="number" id="castka-vydaje" placeholder="Částka (Kč)" required>
+                
+                <input type="number" id="litry-vydaje" placeholder="Litry" class="skryte" step="0.1">
+                <input type="number" id="tacho-vydaje" placeholder="Tachometr (km)" class="skryte">
+                
+                <button class="akce-pridat" onclick="pridejVydaj()">+ Uložit výdaj</button>
+            </div>
+            
+            <div class="tabulka-kontejner">
+                <div class="tabulka-hlavicka">
+                    <span>Historie plateb</span>
+                    <div class="filtry-box">
+                        <select id="filtr-rok" onchange="vykresliAplikaci()"><option value="vse">Všechny roky</option></select>
+                        <select id="filtr-kat" onchange="vykresliAplikaci()"><option value="vse">Všechny kategorie</option><option value="Palivo">Palivo</option><option value="Servis">Servis</option><option value="Pojistka">Pojištění</option><option value="Ostatní">Ostatní</option></select>
+                    </div>
+                </div>
+                <div style="padding: 10px 25px; background: rgba(37, 99, 235, 0.05); color: var(--accent); font-weight: bold; border-bottom: 1px solid var(--border);">
+                    Součet filtru: <span id="soucet-filtru">0</span> Kč
+                </div>
+                <table>
+                    <thead><tr><th>Datum</th><th>Popis</th><th>Kategorie</th><th>Detaily</th><th>Částka</th><th></th></tr></thead>
+                    <tbody id="seznam-vydaju"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div id="planovac" class="sekce">
+            <h3 class="sekce-nadpis">Naplánovat servis</h3>
+            <div class="formular-zadani">
+                <input type="text" id="nazev-udrzby" placeholder="Název úkonu (např. Výměna oleje)">
+                <input type="date" id="datum-udrzby" title="Termín (Datum)">
+                <input type="number" id="km-udrzby" placeholder="Při tachometru (km)">
+                <button class="akce-pridat" onclick="pridejUdrzbu()">+ Přidat do plánu</button>
+            </div>
+            <div class="tabulka-kontejner">
+                <div class="tabulka-hlavicka">Plán údržby</div>
+                <table>
+                    <thead><tr><th>Termín / Nájezd</th><th>Chytrý odhad</th><th>Úkon</th><th></th></tr></thead>
+                    <tbody id="seznam-udrzby"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div id="pneumatiky" class="sekce">
+            <h3 class="sekce-nadpis">Evidence pneumatik</h3>
+            <div class="formular-zadani">
+                <select id="pneu-sezona"><option value="Letní">Letní sada ☀️</option><option value="Zimní">Zimní sada ❄️</option><option value="Celoroční">Celoroční 🌤️</option></select>
+                <input type="text" id="pneu-nazev" placeholder="Značka a rozměr (např. Michelin 205/55 R16)" required>
+                <input type="text" id="pneu-dot" placeholder="DOT (např. 4223 pro konec r. 2023)">
+                <input type="number" id="pneu-dezen" placeholder="Dezén (mm)" step="0.1">
+                <button class="akce-pridat" onclick="pridejPneu()">+ Přidat sadu</button>
+            </div>
+            <div class="tabulka-kontejner">
+                <div class="tabulka-hlavicka">Garážované sady</div>
+                <table>
+                    <thead><tr><th>Sezóna</th><th>Rozměr a značka</th><th>Stáří (DOT)</th><th>Vzorek</th><th></th></tr></thead>
+                    <tbody id="seznam-pneu"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div id="kniha-jizd" class="sekce">
+            <h3 class="sekce-nadpis">Nová jízda</h3>
+            <div class="formular-zadani">
+                <input type="date" id="datum-jizdy" required>
+                <input type="text" id="odkud-jizdy" placeholder="Výchozí bod">
+                <input type="text" id="kam-jizdy" placeholder="Cíl cesty">
+                <button type="button" class="maly" onclick="spocitejVzdalenost()" style="background: var(--text-main); color: var(--bg-card);">📍 Auto-výpočet</button>
+                <input type="number" id="vzdalenost-jizdy" placeholder="Ujeto km" required>
+                <button class="akce-pridat" onclick="pridejJizdu()">+ Uložit jízdu</button>
+            </div>
+            <div class="tabulka-kontejner">
+                <div class="tabulka-hlavicka">Deník jízd</div>
+                <table>
+                    <thead><tr><th>Datum</th><th>Trasa</th><th>Vzdálenost</th><th></th></tr></thead>
+                    <tbody id="seznam-jizd"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div id="nastaveni" class="sekce">
+            <h3 class="sekce-nadpis">Přidat vozidlo do garáže</h3>
+            <div class="formular-zadani">
+                <select id="pridat-znacka" onchange="vykresliModely()"></select>
+                <select id="pridat-model"></select>
+                <input type="text" id="pridat-spz" placeholder="Název nebo SPZ">
+                <input type="url" id="pridat-fotku" placeholder="Odkaz na vlastní fotku (volitelně)">
+                <button class="akce-pridat" onclick="pridejAuto()">+ Zaparkovat auto</button>
+            </div>
+            
+            <h3 class="sekce-nadpis" style="margin-top: 40px;">Vychytávky a Soukromí</h3>
+            <div class="karta" style="padding: 25px;">
+                <p><strong>Push Notifikace na servis:</strong> Aplikace tě upozorní i přes systém, pokud se blíží výměna oleje nebo STK.</p>
+                <button onclick="povolitNotifikace()" style="background: var(--text-main); color: var(--bg-body);">🔔 Zapnout upozornění</button>
+                <p style="font-size: 13px; color: var(--text-muted); margin-top: 15px;">Tvá data jsou 100% soukromá a uložena pouze v tvém prohlížeči. Při sdílení aplikace s ostatními se tvá data neodesílají.</p>
+            </div>
+
+            <h3 class="sekce-nadpis" style="margin-top: 40px;">Správa aktuálního vozidla</h3>
+            <div class="formular-zadani" style="border-left: 4px solid var(--danger); background: rgba(239, 68, 68, 0.03);">
+                <button class="akce-smazat" onclick="smazAktualniAuto()">🗑️ Odstranit aktuální auto ze systému</button>
+            </div>
+
+            <h3 class="sekce-nadpis" style="margin-top: 40px;">Záloha databází</h3>
+            <div class="formular-zadani" style="background: transparent; border: none; padding: 0; box-shadow: none;">
+                <button onclick="exportovatData()" style="background: var(--text-main); color: var(--bg-card);">💾 Stáhnout zálohu</button>
+                <input type="file" id="import-soubor" accept=".json" style="border: none; background: transparent;">
+                <button onclick="importovatData()" style="background-color: var(--text-muted);">📂 Nahrát data</button>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        const autoDB = { "Škoda": ["Octavia", "Fabia", "Superb", "Kodiaq", "Karoq", "Kamiq", "Scala"], "Volkswagen": ["Golf", "Passat", "Tiguan", "Touran", "Polo"], "Ford": ["Focus", "Mondeo", "Fiesta", "Kuga"], "BMW": ["Řada 3", "Řada 5", "X3", "X5"], "Audi": ["A3", "A4", "A6", "Q5", "Q7"], "Toyota": ["Corolla", "Yaris", "RAV4"], "Hyundai": ["i30", "Tucson"], "Kia": ["Ceed", "Sportage"], "Peugeot": ["208", "308", "2008"], "Ostatní": ["Vlastní model"] };
+        const fotkyZnacek = { "Škoda": "https://images.unsplash.com/photo-1543393470-bce5111005b6?auto=format&fit=crop&w=1200&q=80", "Volkswagen": "https://images.unsplash.com/photo-1541899481282-d53bffe3c35d?auto=format&fit=crop&w=1200&q=80", "BMW": "https://images.unsplash.com/photo-1555099962-4199c345e5dd?auto=format&fit=crop&w=1200&q=80", "DEFAULT": "https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?auto=format&fit=crop&w=1200&q=80" };
+        const moznostiKat = { "Palivo": ["Tank ONO", "Orlen", "Shell", "MOL", "EuroOil", "Globus"], "Pojistka": ["Kooperativa", "Generali", "Allianz", "ČPP", "Pillow"], "Servis": ["AutoPapáček", "BigBoysToys", "Autorizovaný servis"] };
+
+        let auta = JSON.parse(localStorage.getItem('mg_auta')) || [];
+        let vydaje = JSON.parse(localStorage.getItem('mg_vydaje')) || [];
+        let udrzby = JSON.parse(localStorage.getItem('mg_udrzby')) || [];
+        let jizdy = JSON.parse(localStorage.getItem('mg_jizdy')) || [];
+        let pneumatiky = JSON.parse(localStorage.getItem('mg_pneumatiky')) || [];
+        let aktivniAutoId = localStorage.getItem('mg_aktivniAuto') || 'a1';
+        let mujGraf = null, grafCenyPaliva = null;
+
+        function initApp() {
+            if(auta.length === 0) {
+                auta.push({id: 'a1', znacka: 'Škoda', model: '', spz: 'Moje Auto', fotka: ''});
+                ulozVse();
+            }
+            if(localStorage.getItem('mg_darkmode') === 'true') document.body.classList.add('dark-mode');
+            naplnSelectAut(); 
+            upravFormularNakladu(); 
+            vykresliAplikaci();
+            zkontrolujNotifikaceServisu();
+        }
+
+        function ulozVse() {
+            localStorage.setItem('mg_auta', JSON.stringify(auta));
+            localStorage.setItem('mg_vydaje', JSON.stringify(vydaje));
+            localStorage.setItem('mg_udrzby', JSON.stringify(udrzby));
+            localStorage.setItem('mg_jizdy', JSON.stringify(jizdy));
+            localStorage.setItem('mg_pneumatiky', JSON.stringify(pneumatiky));
+            localStorage.setItem('mg_aktivniAuto', aktivniAutoId);
+        }
+
+        // --- CHYTRÉ ROUTOVÁNÍ OSRM (Bod 8) ---
+        async function spocitejVzdalenost() {
+            let od = document.getElementById('odkud-jizdy').value;
+            let kam = document.getElementById('kam-jizdy').value;
+            if(!od || !kam) return alert('Nejprve zadej Odkud a Kam.');
+            try {
+                let rOd = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(od)}`);
+                let dOd = await rOd.json();
+                let rKam = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(kam)}`);
+                let dKam = await rKam.json();
+                
+                if(dOd.length > 0 && dKam.length > 0) {
+                    let route = await fetch(`https://router.project-osrm.org/route/v1/driving/${dOd[0].lon},${dOd[0].lat};${dKam[0].lon},${dKam[0].lat}?overview=false`);
+                    let routeData = await route.json();
+                    document.getElementById('vzdalenost-jizdy').value = (routeData.routes[0].distance / 1000).toFixed(0);
+                } else { alert('Lokace se nepodařilo najít na mapě.'); }
+            } catch(e) { alert('Chyba komunikace s mapou.'); }
+        }
+
+        // --- NOTIFIKACE (Bod 9) ---
+        function povolitNotifikace() {
+            if (!("Notification" in window)) return alert("Tvůj prohlížeč upozornění nepodporuje.");
+            Notification.requestPermission().then(p => { if(p === 'granted') { alert('Paráda, systémová upozornění jsou aktivní!'); zkontrolujNotifikaceServisu(true); } });
+        }
+        function zkontrolujNotifikaceServisu(force = false) {
+            if(Notification.permission !== 'granted') return;
+            let aUdrzby = udrzby.filter(u => u.autoId === aktivniAutoId);
+            let maProblem = aUdrzby.some(u => u.datum && new Date(u.datum) < new Date());
+            
+            let dnes = new Date().toISOString().split('T')[0];
+            if(maProblem && (force || localStorage.getItem('mg_lastNotif') !== dnes)) {
+                new Notification('Moje Garáž - Upozornění', { body: 'Na jednom z tvých aut je propadlý plánovaný servis!', icon: '🚘' });
+                localStorage.setItem('mg_lastNotif', dnes);
+            }
+        }
+
+        // --- VYKRESLENÍ A FILTRY (Bod 3, 4, 6) ---
+        function vykresliAplikaci() {
+            let aktAutoObj = auta.find(a => a.id === aktivniAutoId) || auta[0];
+            let bannerBg = aktAutoObj.fotka && aktAutoObj.fotka.trim() !== '' ? aktAutoObj.fotka : (fotkyZnacek[aktAutoObj.znacka] || fotkyZnacek['DEFAULT']);
+            document.getElementById('hero-banner').style.backgroundImage = `url('${bannerBg}')`;
+            document.getElementById('hero-spz').innerText = aktAutoObj.spz;
+            document.getElementById('hero-model').innerHTML = `🛞 ${aktAutoObj.znacka} ${aktAutoObj.model}`;
+
+            let aVydaje = vydaje.filter(v => v.autoId === aktivniAutoId);
+            let aUdrzby = udrzby.filter(u => u.autoId === aktivniAutoId);
+            let aJizdy = jizdy.filter(j => j.autoId === aktivniAutoId);
+            let aPneu = pneumatiky.filter(p => p.autoId === aktivniAutoId);
+
+            // Filtry nákladů (Bod 4)
+            let fRok = document.getElementById('filtr-rok').value;
+            let fKat = document.getElementById('filtr-kat').value;
+            
+            // Aktualizace nabídky let pro filtr
+            let roky = new Set(aVydaje.map(v => new Date(v.datum).getFullYear()));
+            let selRok = document.getElementById('filtr-rok');
+            if(selRok.options.length <= 1) { roky.forEach(r => selRok.innerHTML += `<option value="${r}">${r}</option>`); selRok.value = fRok; }
+
+            let viewVydaje = aVydaje.filter(v => {
+                let rMatch = fRok === 'vse' || new Date(v.datum).getFullYear().toString() === fRok;
+                let kMatch = fKat === 'vse' || v.kategorie === fKat;
+                return rMatch && kMatch;
+            });
+
+            document.getElementById('soucet-filtru').innerText = viewVydaje.reduce((s,v)=>s+v.castka,0).toLocaleString('cs-CZ');
+
+            // Statistiky a grafy
+            let totalKc = aVydaje.reduce((s,v)=>s+v.castka,0);
+            let tachoHr = aVydaje.filter(v=>v.tacho).map(v=>v.tacho);
+            let totalKm = Math.max(tachoHr.length>1?Math.max(...tachoHr)-Math.min(...tachoHr):0, aJizdy.reduce((s,j)=>s+j.vzdalenost,0));
+            
+            document.getElementById('dash-naklady').innerText = totalKc.toLocaleString('cs-CZ') + ' Kč';
+            document.getElementById('dash-kckm').innerText = totalKm > 0 ? (totalKc/totalKm).toFixed(2) + ' Kč/km' : '0 Kč';
+            
+            let paliva = aVydaje.filter(v => v.kategorie === 'Palivo' && v.tacho && v.litry).sort((a,b) => a.tacho - b.tacho);
+            let spotreba = 0;
+            if(paliva.length > 1) {
+                let l = 0; for(let i=1;i<paliva.length;i++) l+=paliva[i].litry;
+                let km = paliva[paliva.length-1].tacho - paliva[0].tacho;
+                if(km>0) spotreba = ((l/km)*100).toFixed(1);
+            }
+            document.getElementById('dash-spotreba').innerText = spotreba > 0 ? spotreba + ' l/100' : '-';
+
+            // Graf 1: Donut
+            let sKat = {}; viewVydaje.forEach(v => sKat[v.kategorie] = (sKat[v.kategorie]||0) + v.castka);
+            let ctx1 = document.getElementById('grafNakladu').getContext('2d');
+            let isDark = document.body.classList.contains('dark-mode');
+            Chart.defaults.color = isDark ? '#94a3b8' : '#6b7280';
+            Chart.defaults.font.family = "'Inter', sans-serif";
+            if(mujGraf) mujGraf.destroy();
+            mujGraf = new Chart(ctx1, { type: 'doughnut', data: { labels: Object.keys(sKat), datasets: [{ data: Object.values(sKat), backgroundColor: ['#3b82f6', '#ef4444', '#f59e0b', '#10b981'], borderWidth:0 }] }, options: { plugins: { legend: { position: 'bottom' } } } });
+
+            // Graf 2: Čárový graf ceny paliva (Bod 3)
+            let fuelTrend = aVydaje.filter(v => v.kategorie === 'Palivo' && v.litry > 0).sort((a,b)=>new Date(a.datum)-new Date(b.datum));
+            let ctx2 = document.getElementById('grafPaliva').getContext('2d');
+            if(grafCenyPaliva) grafCenyPaliva.destroy();
+            grafCenyPaliva = new Chart(ctx2, { 
+                type: 'line', 
+                data: { 
+                    labels: fuelTrend.map(v => new Date(v.datum).toLocaleDateString('cs-CZ')), 
+                    datasets: [{ label: 'Cena Kč/l', data: fuelTrend.map(v => (v.castka/v.litry).toFixed(2)), borderColor: '#3b82f6', backgroundColor: 'rgba(59, 130, 246, 0.1)', fill: true, tension: 0.3 }] 
+                }, 
+                options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: false } } } 
+            });
+
+            // Tabulky render
+            document.getElementById('seznam-vydaju').innerHTML = viewVydaje.sort((a,b)=>new Date(b.datum)-new Date(a.datum)).map(v => 
+                `<tr><td data-label="Datum">${zformatujDatum(v.datum)}</td><td data-label="Popis"><strong>${v.nazev}</strong></td><td data-label="Kat.">${v.kategorie}</td><td data-label="Info" style="color:gray;">${v.litry?`${v.litry}l / ${v.tacho}km`:''}</td><td data-label="Kč"><strong>${v.castka} Kč</strong></td><td><button class="smazat-btn" onclick="smaz(1, ${vydaje.indexOf(v)})">X</button></td></tr>`
+            ).join('');
+
+            // Pneumatiky
+            document.getElementById('seznam-pneu').innerHTML = aPneu.map(p => 
+                `<tr><td data-label="Sezóna"><strong>${p.sezona}</strong></td><td data-label="Značka">${p.nazev}</td><td data-label="DOT">${p.dot||'-'}</td><td data-label="Vzorek">${p.dezen?p.dezen+' mm':'-'}</td><td><button class="smazat-btn" onclick="smaz(4, ${pneumatiky.indexOf(p)})">Vyhodit</button></td></tr>`
+            ).join('');
+
+            // Plánovač alert
+            let maProblem = false;
+            document.getElementById('seznam-udrzby').innerHTML = aUdrzby.sort((a,b)=>new Date(a.datum||0)-new Date(b.datum||0)).map(u => {
+                let barva = ''; if(u.datum && new Date(u.datum) < new Date()) { barva = 'color:var(--danger); font-weight:bold;'; maProblem = true; }
+                return `<tr><td data-label="Termín" style="${barva}"><strong>${u.datum?zformatujDatum(u.datum):''} ${u.km?u.km+' km':''}</strong></td><td data-label="Odhad">-</td><td data-label="Úkon">${u.nazev}</td><td><button class="smazat-btn" onclick="smaz(2, ${udrzby.indexOf(u)})">Hotovo</button></td></tr>`;
+            }).join('');
+            
+            let boxServis = document.getElementById('box-servis');
+            if(maProblem) { boxServis.classList.add('upozorneni'); document.getElementById('dash-servis').innerText = 'Servis nutný!'; }
+            else { boxServis.classList.remove('upozorneni'); document.getElementById('dash-servis').innerText = 'Vše OK'; }
+
+            document.getElementById('seznam-jizd').innerHTML = aJizdy.sort((a,b)=>new Date(b.datum)-new Date(a.datum)).map(j => 
+                `<tr><td data-label="Datum">${zformatujDatum(j.datum)}</td><td data-label="Trasa"><strong>${j.odkud} ➔ ${j.kam}</strong></td><td data-label="km">${j.vzdalenost} km</td><td><button class="smazat-btn" onclick="smaz(3, ${jizdy.indexOf(j)})">X</button></td></tr>`
+            ).join('');
+        }
+
+        // --- POMOCNÉ, CRUD A UI ---
+        function prepniSekci(idSekce, element) { document.querySelectorAll('.sekce').forEach(s => s.classList.remove('aktivni')); document.querySelectorAll('.menu-polozka').forEach(m => m.classList.remove('aktivni')); document.getElementById(idSekce).classList.add('aktivni'); element.classList.add('aktivni'); if(idSekce === 'dashboard') vykresliAplikaci(); }
+        function prepniDarkMode() { document.body.classList.toggle('dark-mode'); localStorage.setItem('mg_darkmode', document.body.classList.contains('dark-mode')); vykresliAplikaci(); }
+        function zformatujDatum(d) { return d ? new Date(d).toLocaleDateString('cs-CZ') : '-'; }
+        
+        function upravFormularNakladu() {
+            let kat = document.getElementById('kategorie-vydaje').value;
+            let vyb = document.getElementById('nazev-vydaje-vyber'), txt = document.getElementById('nazev-vydaje-text'), lit = document.getElementById('litry-vydaje'), tach = document.getElementById('tacho-vydaje');
+            if(moznostiKat[kat]) { txt.classList.add('skryte'); vyb.classList.remove('skryte'); vyb.innerHTML=''; moznostiKat[kat].forEach(f=>vyb.innerHTML+=`<option value="${f}">${f}</option>`); }
+            else { vyb.classList.add('skryte'); txt.classList.remove('skryte'); txt.value=''; }
+            if(kat === 'Palivo') { lit.classList.remove('skryte'); tach.classList.remove('skryte'); } else { lit.classList.add('skryte'); tach.classList.add('skryte'); }
+        }
+
+        function pridejVydaj() { let d = document.getElementById('datum-vydaje').value, k = document.getElementById('kategorie-vydaje').value, n = moznostiKat[k] ? document.getElementById('nazev-vydaje-vyber').value : document.getElementById('nazev-vydaje-text').value, c = Number(document.getElementById('castka-vydaje').value), l = Number(document.getElementById('litry-vydaje').value), t = Number(document.getElementById('tacho-vydaje').value); if(!n||c<=0||!d) return alert('Doplňte prosím údaje.'); let obj = {autoId: aktivniAutoId, datum: d, nazev: n, kategorie: k, castka: c}; if(k==='Palivo'){ obj.litry=l; obj.tacho=t; } vydaje.push(obj); ulozVse(); vykresliAplikaci(); }
+        function pridejUdrzbu() { let n = document.getElementById('nazev-udrzby').value, d = document.getElementById('datum-udrzby').value, km = document.getElementById('km-udrzby').value; if(!n || (!d && !km)) return; udrzby.push({autoId: aktivniAutoId, nazev:n, datum:d, km:km}); document.getElementById('nazev-udrzby').value=''; document.getElementById('km-udrzby').value=''; ulozVse(); vykresliAplikaci(); }
+        function pridejJizdu() { let d = document.getElementById('datum-jizdy').value, od = document.getElementById('odkud-jizdy').value, kam = document.getElementById('kam-jizdy').value, v = Number(document.getElementById('vzdalenost-jizdy').value); if(!od||!kam||v<=0||!d) return; jizdy.push({autoId: aktivniAutoId, datum:d, odkud:od, kam:kam, vzdalenost:v}); document.getElementById('odkud-jizdy').value=''; document.getElementById('kam-jizdy').value=''; document.getElementById('vzdalenost-jizdy').value=''; ulozVse(); vykresliAplikaci(); }
+        function pridejPneu() { let s = document.getElementById('pneu-sezona').value, n = document.getElementById('pneu-nazev').value, dt = document.getElementById('pneu-dot').value, dz = document.getElementById('pneu-dezen').value; if(!n) return; pneumatiky.push({autoId: aktivniAutoId, sezona: s, nazev: n, dot: dt, dezen: dz}); document.getElementById('pneu-nazev').value=''; ulozVse(); vykresliAplikaci(); }
+        
+        function smaz(typ, i) { if(typ===1) vydaje.splice(i,1); if(typ===2) udrzby.splice(i,1); if(typ===3) jizdy.splice(i,1); if(typ===4) pneumatiky.splice(i,1); ulozVse(); vykresliAplikaci(); }
+
+        // --- AUTA A ZÁLOHA ---
+        function naplnSelectAut() { let sel = document.getElementById('vyber-auta'); sel.innerHTML = ''; auta.forEach(a => sel.innerHTML += `<option value="${a.id}" ${a.id===aktivniAutoId?'selected':''}>${a.spz} (${a.znacka})</option>`); let znackaSel = document.getElementById('pridat-znacka'); znackaSel.innerHTML = ''; Object.keys(autoDB).forEach(z => znackaSel.innerHTML += `<option value="${z}">${z}</option>`); vykresliModely(); }
+        function vykresliModely() { let z = document.getElementById('pridat-znacka').value, mSel = document.getElementById('pridat-model'); mSel.innerHTML = ''; autoDB[z].forEach(m => mSel.innerHTML += `<option value="${m}">${m}</option>`); }
+        function zmenAktivniAuto() { aktivniAutoId = document.getElementById('vyber-auta').value; ulozVse(); vykresliAplikaci(); }
+        function pridejAuto() { let z = document.getElementById('pridat-znacka').value, m = document.getElementById('pridat-model').value, s = document.getElementById('pridat-spz').value || 'Bez názvu', f = document.getElementById('pridat-fotku').value; let id = 'a' + Date.now(); auta.push({id: id, znacka: z, model: m, spz: s, fotka: f}); aktivniAutoId = id; document.getElementById('pridat-spz').value = ''; document.getElementById('pridat-fotku').value = ''; ulozVse(); naplnSelectAut(); vykresliAplikaci(); }
+        function smazAktualniAuto() { if(auta.length <= 1) return alert("Nemůžeš smazat jediné auto."); if(confirm("Opravdu smazat auto i všechny jeho data?")) { auta = auta.filter(a => a.id !== aktivniAutoId); vydaje = vydaje.filter(v => v.autoId !== aktivniAutoId); udrzby = udrzby.filter(u => u.autoId !== aktivniAutoId); jizdy = jizdy.filter(j => j.autoId !== aktivniAutoId); pneumatiky = pneumatiky.filter(p => p.autoId !== aktivniAutoId); aktivniAutoId = auta[0].id; ulozVse(); naplnSelectAut(); vykresliAplikaci(); } }
+
+        function exportovatData() { let b=new Blob([JSON.stringify({auta, vydaje, udrzby, jizdy, pneumatiky})],{type:"application/json"}); let a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download='mojegaraz_zaloha.json'; a.click(); }
+        function importovatData() { let f=document.getElementById('import-soubor').files[0]; if(!f) return; let r=new FileReader(); r.onload=e=>{let d=JSON.parse(e.target.result); auta=d.auta||auta; vydaje=d.vydaje||vydaje; udrzby=d.udrzby||udrzby; jizdy=d.jizdy||jizdy; pneumatiky=d.pneumatiky||pneumatiky; ulozVse(); location.reload();}; r.readAsText(f); }
+
+        document.getElementById('datum-vydaje').value = new Date().toISOString().split('T')[0];
+        document.getElementById('datum-jizdy').value = new Date().toISOString().split('T')[0];
+        initApp();
+    </script>
+</body>
+</html>
